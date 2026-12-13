@@ -85,8 +85,11 @@ export const Auth = ({
   return (
     <div class="w-full">
       <h1 class="text-lg font-semibold m-0 mb-4 text-black">
-        {mode === 'signIn' ? 'Sign in' : 'Create account'}
+        LinkedIn Secret Weapon
       </h1>
+      <h2 class="text-sm font-medium m-0 mb-3 text-text-secondary">
+        {mode === 'signIn' ? 'Sign in' : 'Create account'}
+      </h2>
 
       <form onSubmit={handleSubmit} class="flex flex-col gap-3 mb-4">
         <Input
