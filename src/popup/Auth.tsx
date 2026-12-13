@@ -1,10 +1,28 @@
 import { useState } from 'preact/hooks';
-import type { Session } from '@supabase/supabase-js';
+import {
+  AuthUnknownError,
+  isAuthRetryableFetchError,
+  type AuthError,
+  type Session
+} from '@supabase/supabase-js';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
 import { supabase } from '../utils/supabase-client';
 
 type Mode = 'signIn' | 'signUp';
+
+const FAILURE_MESSAGE: Record<Mode, string> = {
+  signIn: 'Login failed. Try again or contact support.',
+  signUp: 'Sign up failed. Try again or contact support.'
+};
+
+// Errors with no useful message for the user: no response at all (server
+// down, paused project, offline), gateway errors, or a non-JSON body (a
+// pausing project answers 540 in plain text).
+const authErrorMessage = (err: AuthError, mode: Mode): string =>
+  isAuthRetryableFetchError(err) || err instanceof AuthUnknownError
+    ? FAILURE_MESSAGE[mode]
+    : err.message;
 
 export const Auth = ({
   onAuthenticated
@@ -30,15 +48,13 @@ export const Auth = ({
 
     setLoading(true);
     try {
-      console.log('[auth] submitting', { mode, email: email.trim() });
       if (mode === 'signIn') {
         const { data, error: err } = await supabase.auth.signInWithPassword({
           email: email.trim(),
           password
         });
-        console.log('[auth] signIn result', { data, err });
         if (err) {
-          setError(err.message);
+          setError(authErrorMessage(err, mode));
           return;
         }
         if (data.session) onAuthenticated(data.session);
@@ -47,9 +63,8 @@ export const Auth = ({
           email: email.trim(),
           password
         });
-        console.log('[auth] signUp result', { data, err });
         if (err) {
-          setError(err.message);
+          setError(authErrorMessage(err, mode));
           return;
         }
         if (data.session) {
@@ -61,7 +76,7 @@ export const Auth = ({
       }
     } catch (e) {
       console.error('[auth] unexpected error', e);
-      setError(e instanceof Error ? e.message : 'Unknown error');
+      setError(FAILURE_MESSAGE[mode]);
     } finally {
       setLoading(false);
     }
