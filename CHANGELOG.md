@@ -1,3 +1,26 @@
+v1.1.2 (December 14, 2026)
+
+- Fix: The "Add note" and "Send" shortcuts work again after LinkedIn redesigned its connection request window. The
+  "Add note" shortcut fills in your template as before
+- New: If you press the Send shortcut before LinkedIn's Send button is active (for example, with an empty note), you
+  now get a warning instead of nothing happening
+- The sign-in screen shows the app name
+- Clearer message when sign-in or sign-up fails because of a network or server problem
+
+---
+
+v1.1.0 (November 9, 2026)
+
+- New: The copy shortcut (Option+V) works on any page. Off a profile it copies your template as-is, with a warning
+- New: No more 20-template limit
+- New: Each template remembers its own character limit
+- Fix: The Connect shortcut finds the Connect button for names that include emoji, and finds it in the profile's
+  "More" menu more reliably
+- Fix: Profile names are read correctly when you have unread notifications
+- Fix: {{msgFirstName}} and the other msg wildcards work in open conversations and new-message windows
+
+---
+
 v1.0.0
 This version introduces accounts and cloud sync — the biggest update yet. Sign in with your email to save templates to
 the cloud, and access them from any device. If you're offline or the connection fails, the extension works instantly
