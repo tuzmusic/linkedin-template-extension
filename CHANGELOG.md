@@ -1,23 +1,27 @@
 v1.1.2 (December 14, 2026)
 
-- Fix: The "Add note" and "Send" shortcuts work again after LinkedIn redesigned its connection request window. The
-  "Add note" shortcut fills in your template as before
-- New: If you press the Send shortcut before LinkedIn's Send button is active (for example, with an empty note), you
-  now get a warning instead of nothing happening
-- The sign-in screen shows the app name
-- Clearer message when sign-in or sign-up fails because of a network or server problem
+- Fix: The "Add Note" and "Send" shortcuts work again with LinkedIn's redesigned connection request window. The
+  "Add Note" shortcut still fills in your template.
+- New: If you press the "Send" shortcut while LinkedIn's Send button is disabled (for example, when the note is empty),
+  you'll see a warning instead of nothing happening.
+- New: The sign-in screen shows the extension's name.
+- Fix: Clearer error message when signing in or creating an account fails because of a network or server problem.
 
 ---
 
 v1.1.0 (November 9, 2026)
 
-- New: The copy shortcut (Option+V) works on any page. Off a profile it copies your template as-is, with a warning
-- New: No more 20-template limit
-- New: Each template remembers its own character limit
-- Fix: The Connect shortcut finds the Connect button for names that include emoji, and finds it in the profile's
-  "More" menu more reliably
-- Fix: Profile names are read correctly when you have unread notifications
-- Fix: {{msgFirstName}} and the other msg wildcards work in open conversations and new-message windows
+- New: Copy your template from any website, not just LinkedIn. Outside LinkedIn, the template is copied as-is, with
+  wildcards left unfilled.
+- New: Each template now has its own character limit, saved with the template.
+- Fix: The "Connect" shortcut finds the right "More" menu when the Connect button is hidden inside it.
+- Fix: Names are read correctly when you have LinkedIn notifications (no more "(2)" in front of the name).
+- Fix: The "Connect" shortcut works for people with emoji in their names.
+- Fix: Message wildcards ({{msgFirstName}} etc.) work again in open conversations, including when several chats are
+  open.
+
+Note: This version asks for one new permission ("scripting"), which lets the copy shortcut work on sites outside
+LinkedIn.
 
 ---
 
