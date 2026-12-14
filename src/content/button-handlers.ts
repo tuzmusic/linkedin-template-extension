@@ -152,18 +152,42 @@ function highlightAndLogButton(button: HTMLButtonElement, label: string): void {
   showNotification(`Connect button found for ${label} - check console`, 'success');
 }
 
+// The invitation modal used to live in the #interop-outlet shadow root with aria-labelled
+// buttons; it's now a plain <dialog> in the document whose buttons are labelled only by text.
+// Search both so either version works.
+function getInviteModalRoots(): ParentNode[] {
+  const roots: ParentNode[] = Array.from(document.querySelectorAll('dialog[open]'));
+  const shadowRoot = getShadowRoot();
+  if (shadowRoot) roots.push(shadowRoot);
+  return roots;
+}
+
+function findModalControl(ariaLabel: string, text: string): HTMLElement | null {
+  for (const root of getInviteModalRoots()) {
+    const byLabel = root.querySelector<HTMLElement>(`[aria-label="${ariaLabel}"]`);
+    if (byLabel) return byLabel;
+    const byText = Array.from(root.querySelectorAll<HTMLElement>('button, a'))
+      .find((el) => el.textContent?.trim() === text);
+    if (byText) return byText;
+  }
+  return null;
+}
+
+type NoteField = HTMLTextAreaElement | HTMLElement;
+
+function findNoteField(): NoteField | null {
+  for (const root of getInviteModalRoots()) {
+    const field = root.querySelector<NoteField>(
+      'textarea#custom-message, [contenteditable="true"][role="textbox"]'
+    );
+    if (field) return field;
+  }
+  return null;
+}
+
 export function clickAddNote(): void {
   try {
-    const shadowRoot = getShadowRoot();
-    if (!shadowRoot) {
-      showNotification('Shadow root not found', 'error');
-      return;
-    }
-
-    let addNoteButton = shadowRoot.querySelector(
-      '[aria-label="Add a note"]'
-    ) as HTMLButtonElement | null;
-
+    const addNoteButton = findModalControl('Add a note', 'Add a note');
     if (addNoteButton) {
       addNoteButton.click();
       showNotification('Add note button clicked', 'success');
@@ -179,37 +203,21 @@ export function clickAddNote(): void {
   }
 }
 
-export function waitForTextarea(timeoutMs = 3000): Promise<HTMLTextAreaElement> {
-  return new Promise((resolve, reject) => {
-    const start = Date.now();
-    const interval = setInterval(() => {
-      const textarea = getShadowRoot()?.querySelector(
-        'textarea#custom-message'
-      ) as HTMLTextAreaElement | null;
-      if (textarea) {
-        clearInterval(interval);
-        resolve(textarea);
-      } else if (Date.now() - start > timeoutMs) {
-        clearInterval(interval);
-        reject(new Error("'Add note' window not found"));
-      }
-    }, 50);
-  });
+export async function waitForNoteField(timeoutMs = 3000): Promise<NoteField> {
+  const field = await waitFor(findNoteField, timeoutMs);
+  if (!field) throw new Error("'Add note' window not found");
+  return field;
 }
 
 export function clickSend(): void {
   try {
-    const shadowRoot = getShadowRoot();
-    if (!shadowRoot) {
-      showNotification('Shadow root not found', 'error');
-      return;
-    }
-
-    let sendButton = shadowRoot.querySelector(
-      '[aria-label="Send invitation"]'
-    ) as HTMLButtonElement | null;
-
-    if (sendButton) {
+    const sendButton = findModalControl('Send invitation', 'Send');
+    const isDisabled = sendButton &&
+      ((sendButton as HTMLButtonElement).disabled || sendButton.getAttribute('aria-disabled') === 'true');
+    if (isDisabled) {
+      // LinkedIn disables Send while the note is empty; clicking would silently do nothing
+      showNotification("Attempted to click Send button, but it's disabled.", 'error');
+    } else if (sendButton) {
       sendButton.click();
       showNotification('Send button clicked', 'success');
     } else {
@@ -224,8 +232,28 @@ export function clickSend(): void {
   }
 }
 
-async function fillTemplateIntoTextarea(): Promise<void> {
-  const textarea = await waitForTextarea();
+function setNoteText(field: NoteField, text: string): void {
+  if (field instanceof HTMLTextAreaElement) {
+    const nativeSetter = Object.getOwnPropertyDescriptor(
+      window.HTMLTextAreaElement.prototype, 'value'
+    )?.set;
+    if (nativeSetter) {
+      nativeSetter.call(field, text);
+    } else {
+      field.value = text;
+    }
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    return;
+  }
+  // Rich-text editor: setting innerHTML bypasses its state (Send stays disabled), so go
+  // through the browser's editing commands, which it does listen to
+  field.focus();
+  document.execCommand('selectAll');
+  document.execCommand('insertText', false, text);
+}
+
+async function fillTemplateIntoNote(): Promise<void> {
+  const field = await waitForNoteField();
 
   const result = await chrome.storage.sync.get<AppStorageState>(['currentWork']);
   const template = result.currentWork?.template;
@@ -235,26 +263,15 @@ async function fillTemplateIntoTextarea(): Promise<void> {
   }
 
   const profileData = scrapeLinkedInProfile();
-  const filledMessage = fillTemplate(template, profileData);
-
-  const nativeSetter = Object.getOwnPropertyDescriptor(
-    window.HTMLTextAreaElement.prototype, 'value'
-  )?.set;
-  if (nativeSetter) {
-    nativeSetter.call(textarea, filledMessage);
-  } else {
-    textarea.value = filledMessage;
-  }
-  textarea.dispatchEvent(new Event('input', { bubbles: true }));
+  setNoteText(field, fillTemplate(template, profileData));
 }
 
 export async function handleAddNote(): Promise<void> {
   try {
-    const modalAlreadyOpen = !!document.querySelector('#interop-outlet')?.shadowRoot?.querySelector('textarea#custom-message');
-    if (!modalAlreadyOpen) {
+    if (!findNoteField()) {
       clickAddNote();
     }
-    await fillTemplateIntoTextarea();
+    await fillTemplateIntoNote();
   } catch (error) {
     showNotification(`Error: ${error instanceof Error ? error.message : 'Unknown error'}`, 'error');
   }
